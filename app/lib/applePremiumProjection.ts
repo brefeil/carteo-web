@@ -39,7 +39,16 @@ export async function projectApplePremiumToOwnerCards(input: {
     // Do not overwrite an entitlement belonging to a different Apple subscription.
     if (previous?.source?.stringValue === "apple" && previous?.originalTransactionId?.stringValue && previous.originalTransactionId.stringValue !== input.originalTransactionId) continue;
     const previousEvent = Date.parse(previous?.eventAt?.stringValue ?? "");
-    if (Number.isFinite(previousEvent) && previousEvent >= eventTime) continue;
+    if (previousEvent > eventTime) continue;
+    const isPremium = status === "active";
+    if (previousEvent === eventTime) {
+      // A verified replay can repair a legacy flag or reflect elapsed expiry.
+      // Never revive a terminal decision at the same timestamp.
+      if (previous?.transactionId?.stringValue !== input.transactionId) continue;
+      const priorStatus = previous?.status?.stringValue;
+      if (priorStatus !== status && priorStatus !== "active" && status !== "revoked") continue;
+      if (priorStatus === status && card.fields?.isPremium?.booleanValue === isPremium) continue;
+    }
     const entitlement: Record<string, FirestoreValue | { nullValue: null }> = {
       verificationStatus: { stringValue: "verified" },
       source: { stringValue: "apple" },
@@ -53,10 +62,10 @@ export async function projectApplePremiumToOwnerCards(input: {
     entitlement.expiresAt = input.decision.expiresAt ? { stringValue: input.decision.expiresAt } : { nullValue: null };
     if (!card.updateTime) throw new Error("missing-card-update-time");
     const url = "https://firestore.googleapis.com/v1/" + card.name +
-      "?updateMask.fieldPaths=premiumEntitlement&currentDocument.updateTime=" + encodeURIComponent(card.updateTime ?? "");
+      "?updateMask.fieldPaths=premiumEntitlement&updateMask.fieldPaths=isPremium&currentDocument.updateTime=" + encodeURIComponent(card.updateTime ?? "");
     const response = await fetch(url, {
       method: "PATCH", headers: headers(token), cache: "no-store",
-      body: JSON.stringify({ fields: { premiumEntitlement: { mapValue: { fields: entitlement } } } }),
+      body: JSON.stringify({ fields: { isPremium: { booleanValue: isPremium }, premiumEntitlement: { mapValue: { fields: entitlement } } } }),
     });
     if (!response.ok) throw new Error("owner-card-projection-failed-" + response.status);
     updated++;

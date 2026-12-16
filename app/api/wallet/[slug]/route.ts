@@ -173,6 +173,12 @@ export async function GET(
     const bio = clean(profile.bio, 1000);
     const profileURL = `https://carteo.cloud/u/${encodeURIComponent(slug)}`;
 
+    pass.backFields.push({
+      key: "vcard",
+      label: "AJOUTER AUX CONTACTS",
+      value: `https://carteo.cloud/api/vcard?slug=${encodeURIComponent(slug)}`,
+    });
+
     pass.primaryFields.push({
       key: "name",
       label: "CARTE",
@@ -300,17 +306,13 @@ export async function GET(
       value: profileURL,
     });
 
-    pass.backFields.push({
-      key: "vcard",
-      label: "AJOUTER AUX CONTACTS",
-      value: `https://carteo.cloud/api/vcard?slug=${encodeURIComponent(slug)}`,
-    });
+
 
     pass.setBarcodes({
       format: "PKBarcodeFormatQR",
       message: `https://carteo.cloud/api/vcard?slug=${encodeURIComponent(slug)}`,
       messageEncoding: "iso-8859-1",
-      altText: "Ouvrir la carte Cartéo",
+      altText: "Scanner pour ajouter aux contacts",
     });
 
     const buffer = pass.getAsBuffer();

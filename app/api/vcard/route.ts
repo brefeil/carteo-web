@@ -1,6 +1,5 @@
 import { getProfileBySlug } from "../../lib/firestoreServer";
-import { socialProfileUrl } from "../../lib/socialProfileUrl";
-import { isPremiumAtRequest } from "../../lib/premiumAtRequest";
+import { visibleSocials } from "../../lib/visibleSocials";
 
 function escapeVCard(value: unknown): string {
   return String(value ?? "").replace(/\\/g, "\\\\").replace(/\r\n|\r|\n/g, "\\n").replace(/;/g, "\\;").replace(/,/g, "\\,");
@@ -81,14 +80,10 @@ export async function GET(request: Request) {
   if (profile.isActive === false) return new Response("Carte inactive", { status: 404 });
 
   // Match the public card's trusted Premium decision and social selection.
-  const platforms = ["instagram", "snapchat", "tiktok", "facebook", "youtube", "linkedin"] as const;
-  const socialLinks = platforms
-    .map(platform => ({ platform, url: socialProfileUrl(platform, profile[platform]) }))
-    .filter((entry): entry is { platform: typeof platforms[number]; url: string } => entry.url !== null);
-  const selected = socialLinks.find(entry => entry.platform === profile.selectedSocialNetwork);
-  const visibleUrls = (isPremiumAtRequest(profile)
-    ? socialLinks
-    : selected ? [selected] : socialLinks.slice(0, 1)).map(entry => entry.url);
+  const visibleUrls = visibleSocials(profile).map(entry => entry.url);
+  if (new URL(request.url).searchParams.get("format") === "socials") {
+    return Response.json({ urls: visibleUrls }, { headers: { "Cache-Control": "private, no-store" } });
+  }
 
   let givenName = String(profile.firstName ?? "").trim();
   let familyName = String(profile.lastName ?? "").trim();

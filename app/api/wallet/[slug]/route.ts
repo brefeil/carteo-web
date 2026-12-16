@@ -1,3 +1,4 @@
+import { visibleSocials } from "../../../lib/visibleSocials";
 import { getProfileBySlug } from "../../../lib/firestoreServer";
 import forge from "node-forge";
 import { PKPass } from "passkit-generator";
@@ -164,12 +165,6 @@ export async function GET(
     const phone = clean(profile.phone, 40);
     const email = clean(profile.email, 120);
     const website = clean(profile.website, 300);
-    const linkedin = clean(profile.linkedin, 300);
-    const instagram = clean(profile.instagram, 300);
-    const tiktok = clean(profile.tiktok, 300);
-    const snapchat = clean(profile.snapchat, 300);
-    const facebook = clean(profile.facebook, 300);
-    const youtube = clean(profile.youtube, 300);
     const bio = clean(profile.bio, 1000);
     const profileURL = `https://carteo.cloud/u/${encodeURIComponent(slug)}`;
 
@@ -244,52 +239,8 @@ export async function GET(
       });
     }
 
-    if (linkedin) {
-      pass.backFields.push({
-        key: "linkedin",
-        label: "LINKEDIN",
-        value: linkedin,
-      });
-    }
-
-    if (instagram) {
-      pass.backFields.push({
-        key: "instagram",
-        label: "INSTAGRAM",
-        value: instagram,
-      });
-    }
-
-    if (tiktok) {
-      pass.backFields.push({
-        key: "tiktok",
-        label: "TIKTOK",
-        value: tiktok,
-      });
-    }
-
-    if (snapchat) {
-      pass.backFields.push({
-        key: "snapchat",
-        label: "SNAPCHAT",
-        value: snapchat,
-      });
-    }
-
-    if (facebook) {
-      pass.backFields.push({
-        key: "facebook",
-        label: "FACEBOOK",
-        value: facebook,
-      });
-    }
-
-    if (youtube) {
-      pass.backFields.push({
-        key: "youtube",
-        label: "YOUTUBE",
-        value: youtube,
-      });
+    for (const { platform, url } of visibleSocials(profile)) {
+      pass.backFields.push({ key: platform, label: platform.toUpperCase(), value: url });
     }
 
     if (bio) {
